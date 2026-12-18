@@ -25,7 +25,7 @@ Solicite a Willian o ZIP indicado para sua frente. Willian coordena o repasse pe
 | Destinatários | ZIP | Uso |
 | --- | --- | --- |
 | Pedro Nonato, Artigo 02 | `SecFedNet_Artigo02_Clientes_Rodada20_CANDIDATA.zip` | Associação retrospectiva, scores e Macro-F1 dos modelos globais da rodada 20. |
-| Kaim Chavante, Artigo 05 | `secfednet-shap-fedavg3.zip` | Global, cinco modelos locais regenerados e índices da rodada 3. |
+| Kaim Chavante, Artigo 05 | `secfednet-shap-fedavg3.zip` | Global, cinco modelos locais regenerados e índices da rodada 3. Instruções, protocolo e pendências na [página para Kaim](KAIM_SHAP.md). |
 | Mateus Vasconcelos e Marcos Gabriel, Artigos 06 e 07 | `secfednet-cnn1d-v1.zip` | Pesos, contrato de inferência e embedding da rodada 3 para integração. O contrato de alertas em revisão está na [fixture sintética](alerta_sintetico.json). |
 
 Leonam começa pela [ficha da baseline](BASELINE_LEONAM.md) e pelas partições históricas referenciadas nela. Marina e Juliany acompanham na [matriz](MATRIZ_DEPENDENCIAS.md) a dependência do detector multiclasse e das entregas dos Artigos 03 e 07. Willian e Gabriel têm os manifestos e locks referenciados no [inventário](ACERVO_CANAIS.csv) para a auditoria de cadeia. A matriz detalha o escopo disponível de cada frente.
