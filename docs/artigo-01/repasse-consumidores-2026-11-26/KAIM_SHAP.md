@@ -1,6 +1,6 @@
 # Artigo 05 · pacote SHAP para Kaim
 
-**Estado em 17/12/2026:** o pacote está pronto e verificado. A validação do DeepExplainer **segue pendente**: o pacote `shap` não está instalado no ambiente do projeto e a instalação aguarda autorização separada. A **aditividade ainda não foi medida**. Não há resultado de explicação neste repasse.
+**Estado em 17/12/2026:** o pacote está pronto e verificado, e o DeepExplainer foi **validado para o checkpoint global** em um ensaio pequeno de compatibilidade (seção 4a): aditividade habilitada e satisfeita, 81 atribuições finitas por fluxo. Isso mostra que o método funciona com esta CNN; **não avalia a qualidade nem a estabilidade das explicações** e não cobre os checkpoints locais.
 
 ## 1. O ZIP e como recebê-lo
 
@@ -44,7 +44,34 @@ CNN-1D **binária BENIGN × DDoS**, FedAvg de **três rodadas**, cinco clientes,
 | Teste de sexta | **Reservado**: não usar como background, não materializar e não rodar inferência sobre ele. |
 | Verificação | Aditividade habilitada; registrar por fluxo logit, valor esperado e resíduo, além das versões de Python, PyTorch e SHAP. |
 
-Isto é uma **validação de compatibilidade do método**, não uma análise de importância de features. No ensaio de preparação de 17/12/2026, a seleção do background foi verificada e se repetiu idêntica; o hash SHA-256 dos 500 registros do CSV, em ordem crescente (int64 little-endian), é `45179853905f4e3b921b873267d1922ed488325954a1546f3b19bb949d59525d`. A lista de registros e os arrays ficam no acervo local. O resultado dessa validação continua **pendente**.
+Isto é uma **validação de compatibilidade do método**, não uma análise de importância de features. O hash SHA-256 dos 500 registros do CSV do background, em ordem crescente (int64 little-endian), é `45179853905f4e3b921b873267d1922ed488325954a1546f3b19bb949d59525d`. A lista de registros, o lote e os arrays ficam no acervo local.
+
+Invólucro usado (o checkpoint carregado com `weights_only=True`, `CNN1D` do pacote):
+
+```python
+class Logit(nn.Module):                      # logit de DDoS antes da sigmoide
+    def __init__(self, base): super().__init__(); self.base = base
+    def forward(self, x): return self.base(x)[0].unsqueeze(1)   # forma [N, 1]
+modelo.eval()                                 # gradientes habilitados
+explicador = shap.DeepExplainer(Logit(modelo).eval(), background_normalizado)   # 500 x 81, float32
+atribuicoes = explicador.shap_values(lote_normalizado, check_additivity=True)    # 8 x 81
+```
+
+## 4a. Resultado do ensaio de 17/12/2026 — **validado para o checkpoint global**
+
+| Item | Resultado |
+| --- | --- |
+| Alvo e modelo | Logit de DDoS, checkpoint global `37db7d4f…400f3`, CPU, modo de avaliação, gradientes habilitados |
+| Background e lote | 500 BENIGN do treino final (seed 23) e 8 fluxos do treino final (4 BENIGN e 4 DDoS) fora do background; conferidos como pertencentes ao treino final, disjuntos entre si e com interseção zero com a reserva (22 verificações, sem reabrir o CSV de sexta) |
+| Atribuições | 81 finitas em cada um dos 8 fluxos |
+| Valor esperado | −13,909295 (a média dos logits do background, calculada à parte, é −13,909295) |
+| Aditividade | `check_additivity=True` satisfeita. Resíduo `logit − (valor esperado + soma das atribuições)` com módulo máximo de **5,0e-6** (5,2e-6 no recálculo independente em float64; logits de −13,90 a −9,30 nos BENIGN e de 4,79 a 5,95 nos DDoS) |
+| Repetição | Segundo processo: atribuições idênticas bit a bit |
+| Avisos | Apenas um `DeprecationWarning` do NumPy (`__array_wrap__`). Nenhum aviso de operador não suportado |
+| Tempo | 0,16 s no explicador; 6,4 s no comando completo |
+| Ambiente | Python 3.14.4, PyTorch 2.12.1+cpu, NumPy 2.3.5, **SHAP 0.54.1** (PyPI), SciPy 1.18.1, pandas 3.1.2, scikit-learn 1.10.0. Venv novo, separado do ambiente de reprodução do Artigo 01. Torch e NumPy como no lock de inferência do pacote; sem desvio de Python |
+
+Limites: oito fluxos e um background; resultado de compatibilidade, não de qualidade das explicações. A aditividade confirma consistência numérica do DeepExplainer com este modelo, não que as atribuições sejam a melhor explicação. Os cinco checkpoints locais não foram explicados.
 
 ## 5. Base de dados exigida
 
@@ -64,9 +91,8 @@ ZIPs, checkpoints, dados, índices por fluxo, arrays, logs brutos e as saídas d
 
 ## 7. Pendências
 
-- Autorização para instalar `shap` em ambiente separado e rodar o DeepExplainer. A disponibilidade de wheels do `shap` e de suas dependências para Python 3.14.4 com PyTorch 2.12.1+cpu não foi verificada.
-- Medir a aditividade e registrar avisos de operadores, resíduos e tempo.
-- Decidir depois explicador, alvo ou background alternativos, se a checagem falhar.
+- Definir o protocolo da análise SHAP do artigo (tamanho do lote, agregação das atribuições, uso dos modelos locais). Isto está fora do ensaio de compatibilidade.
+- Os scripts do ensaio (seleção do background, explicador e conferências) e a lista exata de pacotes ficam no acervo local de Willian e **não estão no ZIP**. Peça-os a Willian se quiser repetir o ensaio.
 - Confirmar o recebimento do ZIP e a permissão de circulação.
 
-Fonte: relatório local do Artigo 05 de 17/12/2026 às 22:24:01 BRT, `RELATORIO_2026-12-17_22-24-01_BRT_validacao_shap_deepexplainer.md`, em `secfednet-local/artigo-05/execucoes/2026-12-17/`, e o [inventário](ACERVO_CANAIS.csv). O relatório não é versionado.
+Fonte: relatórios locais do Artigo 05 de 17/12/2026 (preparação, 22:24:01 BRT, e validação com SHAP, registrado na mesma pasta `secfednet-local/artigo-05/execucoes/2026-12-17/`) e o [inventário](ACERVO_CANAIS.csv). Os relatórios não são versionados.
